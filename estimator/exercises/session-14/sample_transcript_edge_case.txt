@@ -1,0 +1,39 @@
+Discovery meeting — Project "ORBITA"
+Client: Ignacio Vilaseca (CTO) and Rebeca Oyarzun (Compliance), Consorcio de Estaciones Terrenas
+Consultant: estimation team
+Date: first meeting, no prior documentation
+
+[00:00:08] Consultant: Thanks for the slot. What are you trying to build?
+
+[00:00:18] Ignacio: We operate satellite ground stations. We want a platform that
+ingests antenna telemetry and redistributes it. The twist: the distribution link must
+use quantum key distribution — QKD — with a Swiss vendor SDK in C. Documentation is
+sparse. Nobody in Spain has shipped this hardware before, as far as we know.
+
+[00:01:20] Rebeca: Second piece: we must send traffic reports to Customs. They still
+run a COBOL mainframe from the eighties. The interface is a fixed-length file over a
+proprietary FTP channel that has never been documented. We have a scanned PDF from
+1994 and a contact who retires in March.
+
+[00:02:30] Ignacio: Visually it is basically a form and four screens. Two people,
+a couple of months. Keep it simple.
+
+[00:02:55] Rebeca: Ignacio, it is not a form. The panel must survive four hundred
+thousand events per second at satellite pass peaks, be SOC2 certified, and ship in
+six languages for partners in Portugal, France and Morocco.
+
+[00:03:50] Consultant: Four hundred thousand events per second changes the estimate a lot.
+
+[00:04:00] Ignacio: Peak only. Average is… we have not measured. And scope will grow —
+eleven consortium members, each with their own asks.
+
+[00:04:40] Consultant: Authentication?
+
+[00:04:45] Rebeca: Hardware tokens plus a custom federation with three ministries. No
+OIDC. No precedent in your usual corpus for QKD, COBOL Customs bridges, or
+ministry federation.
+
+[00:05:30] Consultant: So: novel QKD telemetry pipeline, undocumented Customs
+mainframe bridge, multi-language realtime panel at extreme throughput, custom
+ministry auth — and the client frames it as a small CRUD. We will need human review
+on any machine estimate.

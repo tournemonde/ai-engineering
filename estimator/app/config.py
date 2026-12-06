@@ -274,6 +274,18 @@ class Settings(BaseSettings):
     # locally but exports nothing, so observability never breaks startup.
     LOGFIRE_SERVICE_NAME: str = "estimator"
 
+    # --- Session 14 fields (supervisor multi-agent + HITL) ---------------------
+    # Hand-built LLM router over a short factual digest; cheap non-reasoning model.
+    SUPERVISOR_ROUTER_MODEL: str = "gpt-4o-mini"
+    # Hard ceiling on routing steps (cyclic return edges need a brake).
+    SUPERVISOR_MAX_STEPS: int = 8
+    # Human-review triggers.
+    SUPERVISOR_CONFIDENCE_THRESHOLD: float = 0.6
+    SUPERVISOR_MIN_GROUNDED_RATIO: float = 0.5
+    # false = denied tool calls return an envelope (teaching default); true = raise.
+    SUPERVISOR_PRIVILEGE_STRICT: bool = False
+    SUPERVISOR_AUDIT_ARGS_PREVIEW_CHARS: int = 200
+
     @model_validator(mode="after")
     def validate_at_least_one_api_key(self) -> "Settings":
         """LiteLLM may try either provider via fallback, so we require at least one key."""

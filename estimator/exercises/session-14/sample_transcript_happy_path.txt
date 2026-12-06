@@ -1,0 +1,28 @@
+Discovery meeting — Project "ShopDesk"
+Client: Marta Ruiz (Head of Product) and Luis Ortega (Tech Lead), NorteRetail
+Consultant: estimation team
+Date: scoping call
+
+[00:00:10] Consultant: Thanks for joining. Walk us through what you need.
+
+[00:00:22] Marta: We want a small internal tool for our store managers. Three pieces,
+all fairly standard. First, a backend API for stock levels and store orders — CRUD,
+Postgres, nothing exotic. Second, a simple React admin for the managers to place
+replenishment orders and see stock. Third, email notifications when stock drops below
+a threshold — we already use SendGrid.
+
+[00:01:40] Luis: Auth is email/password with our existing SSO (OIDC). No mobile app.
+No ERP integration. We have done two similar tools last year with another vendor, so
+there should be plenty of historical analogues in your corpus.
+
+[00:02:30] Consultant: Timeline and team?
+
+[00:02:36] Marta: We want a first version in about eight weeks with two backend
+engineers and one frontend. Scope is closed: API, admin UI, low-stock emails. No
+analytics dashboards, no mobile, no multi-tenant.
+
+[00:03:20] Luis: Acceptance criteria are written. Happy path only for this estimate —
+we will add edge cases later if needed.
+
+[00:03:50] Consultant: Clear. We will estimate the three components against historical
+CRUD / admin / notification work.
