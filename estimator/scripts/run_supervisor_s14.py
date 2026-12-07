@@ -142,30 +142,42 @@ def _render(
     return "\n".join(lines)
 
 
-async def _run(args: argparse.Namespace) -> int:
-    configure_logfire(None)
-    transcript = Path(args.transcript).read_text(encoding="utf-8")
-    estimation_id = args.estimation_id or str(uuid4())
+async def _await_human_decision(path: Path, pending_path: Path, payload: dict) -> dict:
+    """Write the interrupt payload and poll until the human decision file appears."""
+    import json
+    import time
 
-    if args.stub:
-        _install_stub_retrieval(empty=not args.stub_with_analogs)
+    pending_path.write_text(
+        json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8"
+    )
+    print(f"HITL paused — pending review written to {pending_path}", flush=True)
+    print(
+        f"Waiting for your decision file: {path}\n"
+        '  Example: {"action": "approve"}\n'
+        '           {"action": "reject"}\n'
+        '           {"action": "adjust", "estimate": {...}}\n',
+        flush=True,
+    )
+    while not path.exists():
+        await asyncio.sleep(1.0)
+    # Allow the writer to finish flushing.
+    time.sleep(0.2)
+    decision = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(decision, dict):
+        raise SystemExit(f"Decision file must be a JSON object, got {type(decision)}")
+    print(f"Resuming with decision: {decision}", flush=True)
+    return decision
 
-    if args.memory:
-        from langgraph.checkpoint.memory import MemorySaver
 
-        checkpointer = MemorySaver()
-        graph = build_supervisor_graph(checkpointer)
-    else:
-        from app.domain.graph.checkpointer import open_checkpointer
-
-        async with open_checkpointer() as checkpointer:
-            graph = build_supervisor_graph(checkpointer)
-            return await _drive(graph, transcript, estimation_id, args.out)
-
-    return await _drive(graph, transcript, estimation_id, args.out)
-
-
-async def _drive(graph, transcript: str, estimation_id: str, out: str | None) -> int:
+async def _drive(
+    graph,
+    transcript: str,
+    estimation_id: str,
+    out: str | None,
+    *,
+    decision: dict | None,
+    wait_decision: Path | None,
+) -> int:
     config = {"configurable": {"thread_id": f"s14:{estimation_id}"}}
     await graph.ainvoke(
         {"transcript": transcript, "estimation_id": estimation_id},
@@ -178,7 +190,24 @@ async def _drive(graph, transcript: str, estimation_id: str, out: str | None) ->
         interrupts = getattr(snapshot, "interrupts", None) or ()
         if interrupts:
             interrupt_payload = interrupts[0].value or {}
-        await graph.ainvoke(Command(resume={"action": "approve"}), config)
+
+        if wait_decision is not None:
+            pending_path = wait_decision.with_suffix(
+                wait_decision.suffix + ".pending.json"
+            )
+            if wait_decision.suffix == "":
+                pending_path = Path(str(wait_decision) + ".pending.json")
+            human_decision = await _await_human_decision(
+                wait_decision,
+                pending_path,
+                interrupt_payload or {},
+            )
+        elif decision is not None:
+            human_decision = decision
+        else:
+            human_decision = {"action": "approve"}
+
+        await graph.ainvoke(Command(resume=human_decision), config)
         snapshot = await graph.aget_state(config)
 
     final_paused = bool(snapshot.next)
@@ -202,6 +231,44 @@ async def _drive(graph, transcript: str, estimation_id: str, out: str | None) ->
     return 0
 
 
+async def _run(args: argparse.Namespace) -> int:
+    configure_logfire(None)
+    transcript = Path(args.transcript).read_text(encoding="utf-8")
+    estimation_id = args.estimation_id or str(uuid4())
+
+    if args.stub:
+        _install_stub_retrieval(empty=not args.stub_with_analogs)
+
+    decision: dict | None = None
+    if args.decision:
+        import json
+
+        decision = json.loads(args.decision)
+
+    wait_decision = Path(args.wait_decision) if args.wait_decision else None
+
+    drive_kwargs = {
+        "decision": decision,
+        "wait_decision": wait_decision,
+    }
+
+    if args.memory:
+        from langgraph.checkpoint.memory import MemorySaver
+
+        checkpointer = MemorySaver()
+        graph = build_supervisor_graph(checkpointer)
+    else:
+        from app.domain.graph.checkpointer import open_checkpointer
+
+        async with open_checkpointer() as checkpointer:
+            graph = build_supervisor_graph(checkpointer)
+            return await _drive(
+                graph, transcript, estimation_id, args.out, **drive_kwargs
+            )
+
+    return await _drive(graph, transcript, estimation_id, args.out, **drive_kwargs)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transcript", type=Path, default=DEFAULT_TRANSCRIPT)
@@ -217,6 +284,18 @@ def main() -> None:
         "--stub-with-analogs",
         action="store_true",
         help="With --stub, return sparse analogs instead of empty results",
+    )
+    parser.add_argument(
+        "--decision",
+        type=str,
+        default=None,
+        help='JSON decision for resume, e.g. {"action":"approve"}',
+    )
+    parser.add_argument(
+        "--wait-decision",
+        type=str,
+        default=None,
+        help="Path to a JSON decision file; script pauses at HITL until it appears",
     )
     args = parser.parse_args()
     raise SystemExit(asyncio.run(_run(args)))

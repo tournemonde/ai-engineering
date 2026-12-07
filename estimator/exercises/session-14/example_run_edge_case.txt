@@ -1,87 +1,81 @@
 ==============================================================================
 SESSION 14 — SUPERVISOR MULTI-AGENT RUN
 ==============================================================================
-estimation_id : s14-edge-hitl-demo
+estimation_id : s14-human-hitl
 hitl_paused   : True
 final_paused  : False
-status        : validated
+status        : rejected
 confidence    : 0.0
 
 ROUTING HISTORY
-  step 1: → requirements_extractor [llm] Requirements must be extracted before proceeding to any further steps.
-  step 2: → budget_searcher [llm] Budgets must be searched before an estimate can be produced.
-  step 3: → estimate_generator [llm] Budgets have been searched, and an estimate can now be produced.
-  step 4: → coherence_validator [llm] The estimate has been produced, and now it is time to validate it.
-  step 5: → human_review_gate [llm] The estimate has been produced and validated.
+  step 1: → requirements_extractor [llm] Requirements must be extracted before budgets are searched.
+  step 2: → budget_searcher [llm] The budget must be searched next as requirements have been extracted.
+  step 3: → estimate_generator [llm] Budgets have been searched but no matches were found, so it's time to produce an estimate.
+  step 4: → coherence_validator [llm] The estimate has been produced, so the next step is to validate it.
+  step 5: → human_review_gate [llm] The estimate has been produced and validated, so it's time for a human review.
 
 AGENT CONTRIBUTIONS
-  budget_searcher.search_budgets denied=False digest=b4fe69b6be25…
-  budget_searcher.search_budgets denied=False digest=6122a2603f25…
-  budget_searcher.search_budgets denied=False digest=877dc59789a6…
-  budget_searcher.search_budgets denied=False digest=37ae8dc201e4…
-  budget_searcher.search_budgets denied=False digest=519c0bb2f4ec…
-  budget_searcher.search_budgets denied=False digest=376c1829c674…
-  budget_searcher.search_budgets denied=False digest=910d48e1db5f…
-  estimate_generator.derive_task_hours denied=False digest=0aaf43f47dd8…
-  estimate_generator.derive_task_hours denied=False digest=10ffb6a11243…
-  estimate_generator.derive_task_hours denied=False digest=254df03e11ae…
-  estimate_generator.derive_task_hours denied=False digest=a77ae387b806…
-  estimate_generator.derive_task_hours denied=False digest=e1e189001cd9…
-  estimate_generator.derive_task_hours denied=False digest=ce59ae732e64…
-  estimate_generator.derive_task_hours denied=False digest=40d450664423…
-  coherence_validator.validate_estimate denied=False digest=fe10e93d5479…
+  budget_searcher.search_budgets denied=False digest=5c03d5a94c26…
+  budget_searcher.search_budgets denied=False digest=f52ee26ab6cf…
+  budget_searcher.search_budgets denied=False digest=4182d2546521…
+  budget_searcher.search_budgets denied=False digest=5157f7efd718…
+  budget_searcher.search_budgets denied=False digest=2c29a725e8e2…
+  budget_searcher.search_budgets denied=False digest=a17255b94393…
+  estimate_generator.derive_task_hours denied=False digest=feee4abe0cd6…
+  estimate_generator.derive_task_hours denied=False digest=4254fe5af55e…
+  estimate_generator.derive_task_hours denied=False digest=13ecd234065b…
+  estimate_generator.derive_task_hours denied=False digest=af5eac9d930a…
+  estimate_generator.derive_task_hours denied=False digest=59d542c6fabb…
+  estimate_generator.derive_task_hours denied=False digest=afa12cbc683f…
+  coherence_validator.validate_estimate denied=False digest=619308b09163…
 
 REQUIREMENTS
-  - Build a platform to ingest antenna telemetry and redistribute it using quantum key distribution (QKD).
-  - Use a Swiss vendor SDK in C for the QKD distribution link.
-  - Create a bridge to send traffic reports to a COBOL mainframe via a fixed-length file over a proprietary FTP channel.
-  - Design a user interface with a multi-language real-time panel that can handle four hundred thousand events per second during peak satellite pass times.
-  - Ensure the platform is SOC2 certified.
-  - Support six languages for partners in Portugal, France, and Morocco.
-  - Implement authentication using hardware tokens and a custom federation with three ministries.
-  - Do not use OIDC in the authentication process.
+  - Build a platform to ingest antenna telemetry and redistribute it using quantum key distribution (QKD) with a Swiss vendor SDK in C.
+  - Send traffic reports to Customs via a fixed-length file over a proprietary FTP channel.
+  - Develop a visual panel to handle four hundred thousand events per second at satellite pass peaks.
+  - Ensure the panel is SOC2 certified and supports six languages for partners in Portugal, France, and Morocco.
+  - Implement hardware token authentication plus a custom federation with three ministries, without using OIDC.
+  - Create a novel QKD telemetry pipeline to handle the telemetry data.
+  - Develop an undocumented bridge to the Customs COBOL mainframe.
 
 COMPONENTS
-  - Telemetry Ingestion Platform [backend]
-  - QKD Distribution Integration [integration]
-  - Traffic Report Bridge [integration]
-  - User Interface [frontend]
-  - Platform Security and Compliance [infrastructure]
-  - Multi-language Support [frontend]
-  - Authentication Module [backend]
+  - Telemetry and QKD Ingestion [backend]
+  - Customs Reporting Integration [integration]
+  - Event Handling Visual Panel [frontend]
+  - Authentication and Federation Framework [infrastructure]
+  - Telemetry Pipeline Development [backend]
+  - Customs Mainframe Bridge [integration]
 
 BUDGET MATCHES: 0
 
 ESTIMATE
   total_engineer_days: None
   confidence_label  : low
-  - Telemetry Ingestion Platform: Noned (hours=None)
-  - QKD Distribution Integration: Noned (hours=None)
-  - Traffic Report Bridge: Noned (hours=None)
-  - User Interface: Noned (hours=None)
-  - Platform Security and Compliance: Noned (hours=None)
-  - Multi-language Support: Noned (hours=None)
-  - Authentication Module: Noned (hours=None)
+  - Telemetry and QKD Ingestion: Noned (hours=None)
+  - Customs Reporting Integration: Noned (hours=None)
+  - Event Handling Visual Panel: Noned (hours=None)
+  - Authentication and Federation Framework: Noned (hours=None)
+  - Telemetry Pipeline Development: Noned (hours=None)
+  - Customs Mainframe Bridge: Noned (hours=None)
 
 VALIDATION
-  {'ok': False, 'issues': ["'Telemetry Ingestion Platform' has no historical reference (unbudgeted).", "'QKD Distribution Integration' has no historical reference (unbudgeted).", "'Traffic Report Bridge' has no historical reference (unbudgeted).", "'User Interface' has no historical reference (unbudgeted).", "'Platform Security and Compliance' has no historical reference (unbudgeted).", "'Multi-language Support' has no historical reference (unbudgeted).", "'Authentication Module' has no historical reference (unbudgeted).", 'Total hours is non-positive.'], 'grounded_ratio': 0.0, 'summary': '8 issue(s) found'}
+  {'ok': False, 'issues': ["'Telemetry and QKD Ingestion' has no historical reference (unbudgeted).", "'Customs Reporting Integration' has no historical reference (unbudgeted).", "'Event Handling Visual Panel' has no historical reference (unbudgeted).", "'Authentication and Federation Framework' has no historical reference (unbudgeted).", "'Telemetry Pipeline Development' has no historical reference (unbudgeted).", "'Customs Mainframe Bridge' has no historical reference (unbudgeted).", 'Total hours is non-positive.'], 'grounded_ratio': 0.0, 'summary': '7 issue(s) found'}
 
 HITL INTERRUPT (status would be awaiting_human_review)
   gate           : human_review
   reason         : review_required
-  review_reasons : ['low_confidence:0.00<0.6', 'no_precedent', 'low_grounded_ratio:0.00<0.5', 'validation_issues:8']
+  review_reasons : ['low_confidence:0.00<0.6', 'no_precedent', 'low_grounded_ratio:0.00<0.5', 'validation_issues:7']
   confidence     : 0.0
 
 HUMAN DECISION (after resume)
-  {'action': 'approve'}
+  {'action': 'reject', 'note': 'human reject: no precedent, ungrounded estimate'}
 
 ERRORS
-  - 'Telemetry Ingestion Platform' has no historical reference (unbudgeted).
-  - 'QKD Distribution Integration' has no historical reference (unbudgeted).
-  - 'Traffic Report Bridge' has no historical reference (unbudgeted).
-  - 'User Interface' has no historical reference (unbudgeted).
-  - 'Platform Security and Compliance' has no historical reference (unbudgeted).
-  - 'Multi-language Support' has no historical reference (unbudgeted).
-  - 'Authentication Module' has no historical reference (unbudgeted).
+  - 'Telemetry and QKD Ingestion' has no historical reference (unbudgeted).
+  - 'Customs Reporting Integration' has no historical reference (unbudgeted).
+  - 'Event Handling Visual Panel' has no historical reference (unbudgeted).
+  - 'Authentication and Federation Framework' has no historical reference (unbudgeted).
+  - 'Telemetry Pipeline Development' has no historical reference (unbudgeted).
+  - 'Customs Mainframe Bridge' has no historical reference (unbudgeted).
   - Total hours is non-positive.
 ==============================================================================
