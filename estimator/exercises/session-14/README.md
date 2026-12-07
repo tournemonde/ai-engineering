@@ -31,7 +31,7 @@ privilege table therefore allows `derive_task_hours` for `estimate_generator`.
 ## Run
 
 ```bash
-# Offline smoke (MemorySaver + stub retrieval + scripted supervisor LLM in tests)
+# Deliverable HITL trace: empty stub → no_precedent → pause → auto-approve resume
 uv run python scripts/run_supervisor_s14.py --memory --stub \
   --transcript exercises/session-14/sample_transcript_edge_case.txt \
   --out exercises/session-14/example_run_edge_case.txt
@@ -42,5 +42,8 @@ docker compose exec estimator python scripts/run_supervisor_s14.py \
   --out exercises/session-14/example_run_edge_case.txt
 ```
 
-The edge-case transcript is designed to trip low confidence / no-precedent so the
-human gate pauses; the script auto-approves on resume and writes the full trail.
+`--stub` returns **no** historical items by default so the gate always trips on
+`no_precedent` / low grounded ratio (what the edge-case deliverable needs). Use
+`--stub-with-analogs` if you want sparse canned matches instead. The script
+auto-approves on resume and writes the full trail (interrupt payload + decision).
+

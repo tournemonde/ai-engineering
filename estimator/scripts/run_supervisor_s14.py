@@ -7,8 +7,7 @@ is written to ``--out``.
 
 Variants::
 
-    # Offline-ish: MemorySaver + stub retrieval (still needs OPENAI_API_KEY unless
-    # you monkeypatch the supervisor LLM in tests)
+    # Deliverable HITL trace (MemorySaver + empty stub → no_precedent pause)
     uv run python scripts/run_supervisor_s14.py --memory --stub \\
         --transcript exercises/session-14/sample_transcript_edge_case.txt \\
         --out exercises/session-14/example_run_edge_case.txt
@@ -41,12 +40,18 @@ DEFAULT_TRANSCRIPT = (
 )
 
 
-def _install_stub_retrieval() -> None:
-    """Replace the retrieval backend with canned historical items (DB-free)."""
+def _install_stub_retrieval(*, empty: bool = True) -> None:
+    """Replace the retrieval backend (DB-free).
+
+    Default ``empty=True`` returns no historical items so the HITL gate trips on
+    ``no_precedent`` / low grounded ratio — what the edge-case deliverable needs.
+    Pass ``empty=False`` for a sparse analog that can still complete without pause.
+    """
     from app.domain.graph.supervisor import agents as agents_mod
 
     async def _stub_backend(query: str, sectors):  # noqa: ANN001
-        # Sparse / far matches so the edge-case still looks weakly grounded.
+        if empty:
+            return []
         return [
             {
                 "id": 1,
@@ -60,13 +65,21 @@ def _install_stub_retrieval() -> None:
     agents_mod.make_retrieval_backend = lambda **kwargs: _stub_backend  # type: ignore[assignment]
 
 
-def _render(state: dict, *, paused: bool, estimation_id: str) -> str:
+def _render(
+    state: dict,
+    *,
+    estimation_id: str,
+    hitl_paused: bool,
+    interrupt_payload: dict | None,
+    final_paused: bool,
+) -> str:
     lines = [
         "=" * 78,
         "SESSION 14 — SUPERVISOR MULTI-AGENT RUN",
         "=" * 78,
         f"estimation_id : {estimation_id}",
-        f"paused        : {paused}",
+        f"hitl_paused   : {hitl_paused}",
+        f"final_paused  : {final_paused}",
         f"status        : {state.get('status')}",
         f"confidence    : {state.get('confidence')}",
         "",
@@ -108,7 +121,18 @@ def _render(state: dict, *, paused: bool, estimation_id: str) -> str:
     lines.append("VALIDATION")
     lines.append(f"  {state.get('validation')}")
     lines.append("")
-    lines.append("HUMAN DECISION")
+    lines.append("HITL INTERRUPT (status would be awaiting_human_review)")
+    if hitl_paused and interrupt_payload:
+        lines.append(f"  gate           : {interrupt_payload.get('gate')}")
+        lines.append(f"  reason         : {interrupt_payload.get('reason')}")
+        lines.append(f"  review_reasons : {interrupt_payload.get('review_reasons')}")
+        lines.append(f"  confidence     : {interrupt_payload.get('confidence')}")
+    elif hitl_paused:
+        lines.append("  (paused but interrupt payload missing)")
+    else:
+        lines.append("  (gate skipped — no review reasons)")
+    lines.append("")
+    lines.append("HUMAN DECISION (after resume)")
     lines.append(f"  {state.get('human_decision')}")
     lines.append("")
     lines.append("ERRORS")
@@ -124,7 +148,7 @@ async def _run(args: argparse.Namespace) -> int:
     estimation_id = args.estimation_id or str(uuid4())
 
     if args.stub:
-        _install_stub_retrieval()
+        _install_stub_retrieval(empty=not args.stub_with_analogs)
 
     if args.memory:
         from langgraph.checkpoint.memory import MemorySaver
@@ -148,18 +172,33 @@ async def _drive(graph, transcript: str, estimation_id: str, out: str | None) ->
         config,
     )
     snapshot = await graph.aget_state(config)
-    paused = bool(snapshot.next)
-
-    if paused:
+    hitl_paused = bool(snapshot.next)
+    interrupt_payload: dict | None = None
+    if hitl_paused:
+        interrupts = getattr(snapshot, "interrupts", None) or ()
+        if interrupts:
+            interrupt_payload = interrupts[0].value or {}
         await graph.ainvoke(Command(resume={"action": "approve"}), config)
         snapshot = await graph.aget_state(config)
-        paused = bool(snapshot.next)
 
-    text = _render(snapshot.values or {}, paused=paused, estimation_id=estimation_id)
+    final_paused = bool(snapshot.next)
+    text = _render(
+        snapshot.values or {},
+        estimation_id=estimation_id,
+        hitl_paused=hitl_paused,
+        interrupt_payload=interrupt_payload,
+        final_paused=final_paused,
+    )
     print(text)
     if out:
         Path(out).write_text(text + "\n", encoding="utf-8")
         print(f"wrote {out}")
+    if not hitl_paused:
+        print(
+            "WARNING: HITL gate did not pause — deliverable trace incomplete.",
+            file=sys.stderr,
+        )
+        return 2
     return 0
 
 
@@ -169,7 +208,16 @@ def main() -> None:
     parser.add_argument("--out", type=str, default=None)
     parser.add_argument("--estimation-id", type=str, default=None)
     parser.add_argument("--memory", action="store_true", help="Use MemorySaver")
-    parser.add_argument("--stub", action="store_true", help="Stub retrieval backend")
+    parser.add_argument(
+        "--stub",
+        action="store_true",
+        help="Stub retrieval (empty by default → no_precedent HITL pause)",
+    )
+    parser.add_argument(
+        "--stub-with-analogs",
+        action="store_true",
+        help="With --stub, return sparse analogs instead of empty results",
+    )
     args = parser.parse_args()
     raise SystemExit(asyncio.run(_run(args)))
 
